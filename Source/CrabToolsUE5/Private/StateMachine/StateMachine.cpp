@@ -170,7 +170,7 @@ void UStateMachine::UpdateState()
 			return;
 		}
 	#endif
-		
+
 	// If the destination is none or indifferent, then do not update anything.
 	if (this->Queue.Destination.IsNone() || this->Queue.Destination == this->CurrentStateName)
 	{

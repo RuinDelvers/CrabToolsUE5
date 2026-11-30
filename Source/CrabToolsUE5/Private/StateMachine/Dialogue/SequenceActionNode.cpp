@@ -14,11 +14,6 @@ void USequenceActionNode::Initialize_Inner_Implementation()
 	{
 		this->Player = CastPlayer;
 	}
-	else
-	{
-		UE_LOG(LogStateMachine, Error, TEXT("Attempted to use Sequence Player node in %s, but no player is given."),
-			*this->GetMachine()->GetName());
-	}
 }
 
 void USequenceActionNode::Enter_Inner_Implementation()

@@ -100,7 +100,11 @@ public:
 		for (auto& Part : this->Path)
 		{
 			Result = Part.Get(Result);
-			check(Result);
+
+			if (!Result)
+			{
+				break;
+			}
 		}
 
 		return reinterpret_cast<T*>(Result);
@@ -184,7 +188,8 @@ protected:
 			}
 			else if (auto PropValue = CastFieldChecked<MappedType<Return>>(this->RequiredType->FindPropertyByName(PropertyName)))
 			{
-				return *PropValue->ContainerPtrToValuePtr<Return>(Source);
+				return PropValue->GetPropertyValue_InContainer(Container);
+				//return *PropValue->ContainerPtrToValuePtr<Return>(Container);
 			}
 			else
 			{

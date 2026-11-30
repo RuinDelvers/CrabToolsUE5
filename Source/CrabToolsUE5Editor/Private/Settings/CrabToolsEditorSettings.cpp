@@ -32,6 +32,15 @@ void UCrabToolsEditorSettings::PostEditChangeProperty(FPropertyChangedEvent& Eve
 }
 #endif
 
+/* Simple helper function for SyncTables. */
+static void AddTagRow(UDataTable* SourceTable, UDataTable* TagTable, FName RowKey)
+{
+	FGameplayTagTableRow Row;
+	Row.Tag = RowKey;
+	TagTable->AddRow(RowKey, Row);
+	TagTable->Modify();
+}
+
 void UCrabToolsEditorSettings::SyncTables(UDataTable* SourceTable, UDataTable* TagTable)
 {
 	if (!(SourceTable && TagTable)) { return; }
@@ -40,28 +49,23 @@ void UCrabToolsEditorSettings::SyncTables(UDataTable* SourceTable, UDataTable* T
 
 	for (const auto& RowKey : SourceTable->GetRowNames())
 	{
-		
-
-		if (TagTable->FindRowUnchecked(RowKey))
-		{
-			
-		}
-		else
-		{
-			FGameplayTagTableRow Row;
-			Row.Tag = RowKey;
-			TagTable->AddRow(RowKey, Row);
-			TagTable->Modify();
-		}
-
 		if (RootTag.IsValid())
 		{
-			if (!FGameplayTag::RequestGameplayTag(RowKey).MatchesTag(RootTag))
+			// Need to check StartsWith as the row isn't a tag, will not be able to be convertd into one yet.
+			if (RowKey.ToString().StartsWith(RootTag.ToString()))
+			{
+				AddTagRow(SourceTable, TagTable, RowKey);
+			}
+			else
 			{
 				UE_LOG(LogTemp, Error, TEXT("Found invalid row key %s in table %s"),
 					*RowKey.ToString(),
 					*SourceTable->GetName());
 			}
+		}
+		else if (!TagTable->FindRowUnchecked(RowKey))
+		{
+			AddTagRow(SourceTable, TagTable, RowKey);
 		}
 	}
 }

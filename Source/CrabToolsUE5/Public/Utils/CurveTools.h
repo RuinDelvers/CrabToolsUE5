@@ -15,10 +15,10 @@ struct CRABTOOLSUE5_API FLinearVelocityCurve
 public:
 
 	UPROPERTY(EditAnywhere, Category="Curve")
-	FVector Start;
+	FVector Start = FVector::ZeroVector;
 
 	UPROPERTY(EditAnywhere, Category = "Curve")
-	FVector End;
+	FVector End = FVector::ZeroVector;
 
 	UPROPERTY(EditAnywhere, Category = "Curve")
 	float Time = 1.0f;
@@ -68,10 +68,10 @@ struct CRABTOOLSUE5_API FArcPointCurve
 public:
 
 	UPROPERTY(EditAnywhere, Category="Curve")
-	FVector Start;
+	FVector Start = FVector::ZeroVector;
 
 	UPROPERTY(EditAnywhere, Category = "Curve")
-	FVector End;
+	FVector End = FVector::ZeroVector;
 
 	UPROPERTY(EditAnywhere, Category = "Curve")
 	float Gravity = -9.8f;

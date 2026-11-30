@@ -346,8 +346,7 @@ void UMonologueData::PostEditChangeProperty(FPropertyChangedEvent& Event)
 	{
 		if (!Data.bApplySequenceAction)
 		{
-			Data.Action.Action.Empty();
-			Data.Action.TimeStep = FMovieSceneSequencePlaybackParams();
+			Data.Action.Clear();
 		}
 	}
 }

@@ -18,6 +18,7 @@ bool UBooleanTransitionCondition::Check() const
 			Log.Error(FText::FromString(Message));
 		}
 	#endif
+
 	return this->Property.Get(this) == this->bRequiredValue;
 }
 
