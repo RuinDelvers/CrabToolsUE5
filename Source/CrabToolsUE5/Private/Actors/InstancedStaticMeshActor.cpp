@@ -1,13 +1,29 @@
 #include "Actors/InstancedStaticMeshActor.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/BillboardComponent.h"
 #include "Engine/StaticMeshActor.h"
+
+#define LOCTEXT_NAMESPACE "InstancedStaticMeshActor"
 
 AInstancedStaticMeshActor::AInstancedStaticMeshActor()
 {
 	this->InstanceManager = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("InstanceManager"));
 	this->InstanceManager->SetMobility(EComponentMobility::Static);
 
-	this->SetRootComponent(this->InstanceManager.Get());
+	this->SetRootComponent(this->InstanceManager);
+
+	#if WITH_EDITOR
+		static ConstructorHelpers::FObjectFinderOptional<UTexture2D> Icon(
+			TEXT("/Engine/EditorResources/EmptyActor.EmptyActor"));
+		
+
+		this->BillboardComp = CreateEditorOnlyDefaultSubobject<UBillboardComponent>(TEXT("Billboard"));
+		this->BillboardComp->Sprite = Icon.Get();
+		this->BillboardComp->bHiddenInGame = true;
+		this->BillboardComp->SetupAttachment(this->RootComponent);
+		this->BillboardComp->SetRelativeLocation_Direct(50 * FVector::UpVector);
+		this->BillboardComp->SetSimulatePhysics(false);
+	#endif
 }
 
 void AInstancedStaticMeshActor::PostActorCreated()
@@ -83,6 +99,46 @@ void AInstancedStaticMeshActor::SetInstances(TArray<AStaticMeshActor*> MeshActor
 	this->RespawnInstances();
 }
 
+void AInstancedStaticMeshActor::ConstructFromArrayOps()
+{
+	if (!this->ArrayGenerators.IsEmpty())
+	{
+		FRandomStream Random(this->GenerationSeed);
+		this->Modify();
+
+		this->InstanceTransforms.Empty();
+		this->ConstructFromArrayOps_Inner(FTransform(), 0, Random);
+		this->RespawnInstances();
+	}
+}
+
+void AInstancedStaticMeshActor::ConstructFromArrayOps_Inner(FTransform Transform, int OpIndex, FRandomStream& Random)
+{
+	auto& Op = this->ArrayGenerators[OpIndex];
+
+	for (int i = 0; i < Op.Amount; ++i)
+	{
+		Transform = this->ComposeTransformUnscaledTranslation(Transform, Op.Transform);
+
+		if (OpIndex == this->ArrayGenerators.Num() - 1)
+		{
+			this->InstanceTransforms.Add(
+				Op.bAddRandomness 
+				? this->ComposeTransformUnscaledTranslation(Transform, this->GetRandomTransform(Random, Op.MinTransform, Op.MaxTransform))
+				: Transform);
+		}
+		else
+		{
+			this->ConstructFromArrayOps_Inner(
+				Op.bAddRandomness
+				? this->ComposeTransformUnscaledTranslation(Transform, this->GetRandomTransform(Random, Op.MinTransform, Op.MaxTransform))
+				: Transform,
+				OpIndex + 1,
+				Random);
+		}
+	}
+}
+
 void AInstancedStaticMeshActor::BreakOutInstances()
 {
 	for (int i = 0; i < this->InstanceManager->GetInstanceCount(); ++i)
@@ -119,4 +175,49 @@ void AInstancedStaticMeshActor::AddNewPoint()
 	this->RespawnInstances();
 }
 
+FTransform AInstancedStaticMeshActor::GetRandomTransform(FRandomStream& Random, const FTransform& Min, const FTransform& Max)
+{
+	FVector Translation = this->GetRandomVector(Random, Min.GetLocation(), Max.GetLocation());
+	FRotator Rotation = this->GetRandomRotator(Random, Min.GetRotation().Rotator(), Max.GetRotation().Rotator());
+	FVector Scale = this->GetRandomVector(Random, Min.GetScale3D(), Max.GetScale3D());
+
+	return FTransform(Rotation, Translation, Scale);
+}
+FVector AInstancedStaticMeshActor::GetRandomVector(FRandomStream& Random, const FVector& Min, const FVector& Max)
+{
+	return FVector(
+		Random.FRandRange(Min.X, Max.X),
+		Random.FRandRange(Min.Y, Max.Y),
+		Random.FRandRange(Min.Z, Max.Z)
+	);
+}
+
+FRotator AInstancedStaticMeshActor::GetRandomRotator(FRandomStream& Random, const FRotator& Min, const FRotator& Max)
+{
+	return FRotator(
+		Random.FRandRange(Min.Pitch, Max.Pitch),
+		Random.FRandRange(Min.Yaw, Max.Yaw),
+		Random.FRandRange(Min.Roll, Max.Roll)
+	);
+}
+
+FTransform AInstancedStaticMeshActor::ComposeTransformUnscaledTranslation(const FTransform& A, const FTransform& B) const
+{
+	FQuat ScaleRot = B.GetRotation();
+	FVector Translation = (ScaleRot * A.GetLocation()) + B.GetLocation();
+	FQuat Rotation = A.GetRotation() * ScaleRot;
+	FVector Scale = A.GetScale3D() * B.GetScale3D();
+
+	return FTransform(Rotation, Translation, Scale);
+}
+
+void AInstancedStaticMeshActor::RespawnInstancesWithNewSeed()
+{
+	this->Modify();
+	this->InstanceManager->InstancingRandomSeed = FMath::Rand();
+	this->RespawnInstances();
+}
+
 #endif
+
+#undef LOCTEXT_NAMESPACE
