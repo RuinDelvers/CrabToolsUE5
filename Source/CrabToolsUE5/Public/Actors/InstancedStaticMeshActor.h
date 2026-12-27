@@ -27,7 +27,7 @@ struct FInstanceArrayOperation
 };
 
 UCLASS(Blueprintable, meta=(PrioritizeCategories="DoorActor"))
-class AInstancedStaticMeshActor : public AActor
+class CRABTOOLSUE5_API AInstancedStaticMeshActor : public AActor
 {
 	GENERATED_BODY()
 
@@ -63,10 +63,24 @@ public:
 	UFUNCTION(BlueprintCallable, CallInEditor, Category = "InstancedStaticMeshActor")
 	void RespawnInstances();
 
+	/*
+	 * Uses the actor's transform to add an instance to this instanced mesh actor. The actor does not need to be
+	 * a StaticMeshActor. The actor is destroyed afterwords.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "InstancedStaticMeshActor")
+	void AddActorAsInstance(AActor* Actor);
+
 	#if WITH_EDITOR
 
 		UFUNCTION(BlueprintCallable, CallInEditor, Category = "InstancedStaticMeshActor")
 		void RespawnInstancesWithNewSeed();
+
+		/*
+		 * Used to center all transforms onto the actor's location. This is often needed for array generation,
+		 * as translative transforms do not center them.
+		 */
+		UFUNCTION(BlueprintCallable, CallInEditor, Category = "InstancedStaticMeshActor")
+		void CenterInstances();
 
 		void PostEditChangeProperty(FPropertyChangedEvent& Event) override;
 

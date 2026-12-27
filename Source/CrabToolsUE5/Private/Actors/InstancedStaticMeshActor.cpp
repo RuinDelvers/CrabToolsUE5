@@ -211,10 +211,47 @@ FTransform AInstancedStaticMeshActor::ComposeTransformUnscaledTranslation(const 
 	return FTransform(Rotation, Translation, Scale);
 }
 
+void AInstancedStaticMeshActor::AddActorAsInstance(AActor* Actor)
+{
+	if (IsValid(Actor))
+	{
+		this->Modify();
+
+		FTransform InstanceTransform(
+			Actor->GetActorRotation().Quaternion(),
+			Actor->GetActorLocation() - this->GetActorLocation(),
+			Actor->GetActorScale3D());
+
+		this->InstanceTransforms.Add(InstanceTransform);
+		this->RespawnInstances();
+		Actor->Destroy();
+	}
+}
+
 void AInstancedStaticMeshActor::RespawnInstancesWithNewSeed()
 {
 	this->Modify();
 	this->InstanceManager->InstancingRandomSeed = FMath::Rand();
+	this->RespawnInstances();
+}
+
+void AInstancedStaticMeshActor::CenterInstances()
+{
+	this->Modify();
+	FVector Center;
+
+	for (const auto& Transform : this->InstanceTransforms)
+	{
+		Center += Transform.GetLocation();
+	}
+
+	Center /= this->InstanceTransforms.Num();
+
+	for (auto& Transform : this->InstanceTransforms)
+	{
+		Transform.SetLocation(Transform.GetLocation() - Center);
+	}
+
 	this->RespawnInstances();
 }
 

@@ -58,6 +58,7 @@ public class CrabToolsUE5Editor : ModuleRules
 				"BlueprintGraph",
 				"PlacementMode",
 				"Blutility",
+				"UnrealEd",
 			});
 	}
 }
